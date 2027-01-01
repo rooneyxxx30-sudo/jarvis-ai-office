@@ -25,7 +25,7 @@ const initial=new T.Vector3(3,26,32);
 camera.position.copy(initial);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=.09;controls.enablePan=true;
-controls.minDistance=7;controls.maxDistance=100;controls.maxPolarAngle=Math.PI*.47;controls.minPolarAngle=.12;
+controls.minDistance=4.8;controls.maxDistance=100;controls.maxPolarAngle=Math.PI*.47;controls.minPolarAngle=.12;
 controls.target.set(0,0,0);controls.update();
 scene.add(new T.HemisphereLight(0xbbdeff,0x59402c,2.6));
 const sun=new T.DirectionalLight(0xffe1bf,3.3);
@@ -52,24 +52,44 @@ function glow(c){return mat(c,{emissive:c,emissiveIntensity:1.25,roughness:.4})}
 const plants=[mat(0x307758),mat(0x58a76a),mat(0x8ab861)];
 function plant(p,x,z){const g=group(p,x,0,z);cyl(g,.28,.19,.38,ivory,0,.19,0);cyl(g,.23,.22,.05,mat(0x35281c),0,.4,0);
  for(let i=0;i<7;i++){let a=i*2.4,y=.57+(i%3)*.16;let leaf=ball(g,.13,.33,.077,plants[i%3],Math.cos(a)*.18,y,Math.sin(a)*.18);leaf.rotation.z=-Math.cos(a)*.75;leaf.rotation.x=Math.sin(a)*.75}}
-function screenTexture(i,j){
- const c=document.createElement('canvas');c.width=256;c.height=144;const ctx=c.getContext('2d');
- ctx.fillStyle='#08172a';ctx.fillRect(0,0,256,144);ctx.fillStyle='#193752';ctx.fillRect(0,0,256,20);
- ctx.fillStyle='#c4deed';ctx.font='bold 10px sans-serif';ctx.fillText(['ANALYTICS','PAPER TRADE','DEV CONSOLE','DESIGN','JARVIS','PLANNER','CAMPAIGN','CONTENT','TIMELINE'][i],9,13);ctx.fillStyle='#63879d';ctx.font='8px sans-serif';ctx.fillText('DEMO',223,13);
- let hue='#'+color[i].toString(16).padStart(6,'0');
- ctx.strokeStyle='#24415b';ctx.lineWidth=1;for(let y=35;y<=130;y+=19){ctx.beginPath();ctx.moveTo(9,y);ctx.lineTo(247,y);ctx.stroke()}
- if(i===1){for(let k=0;k<20;k++){const x=14+k*11,y=65+Math.sin(k*.78)*19+k*.7;ctx.strokeStyle=k%3?'#48e3ad':'#ff637b';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y-11);ctx.lineTo(x,y+15);ctx.stroke();ctx.fillRect(x-3,y-5,6,12)}}
- else if(i===2||i===5){for(let k=0;k<9;k++){ctx.fillStyle=k%3===0?hue:'#6e8eaa';ctx.fillRect(13+(k%3)*13,30+k*11,65+((i+k*31)%95),3)}}
- else if(i===8){for(let k=0;k<5;k++){ctx.fillStyle=['#b187e8','#43b3c9','#466883'][k%3];ctx.fillRect(12+k*13,34+k*18,100+(k%2)*82,13)}}
- else if(i===3||i===7){let gr=ctx.createLinearGradient(10,20,245,130);gr.addColorStop(0,hue);gr.addColorStop(1,'#123f77');ctx.fillStyle=gr;ctx.fillRect(15,29,145,96);ctx.fillStyle='#102c42';ctx.fillRect(168,29,78,96);for(let k=0;k<6;k++){ctx.fillStyle=k%2?hue:'#658ca1';ctx.fillRect(175,38+k*13,48,5)}}
- else{ctx.fillStyle=hue;for(let k=0;k<10;k++){let h=14+((k*23+i*11)%70);ctx.fillRect(13+k*11,125-h,7,h)}ctx.strokeStyle=hue;ctx.lineWidth=3;ctx.beginPath();for(let k=0;k<10;k++){let x=128+k*12,y=96-Math.sin(k*.8+j)*24-k*2;ctx.lineTo(x,y)}ctx.stroke()}
+function screenTexture(){
+ const c=document.createElement('canvas');c.width=256;c.height=144;
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
 }
+const screens=[]
+function updateScreens(){
+ for(const {i,j,map} of screens){
+  const [phase,task,answer,count]=bridge.summary(i)
+  const ctx=map.image.getContext('2d')
+  ctx.fillStyle='#071627';ctx.fillRect(0,0,256,144)
+  ctx.fillStyle=bridge.busy(i)?'#73efc7':'#a7ceff'
+  ctx.font='bold 20px sans-serif'
+  ctx.fillText(j===0?phase+'  /  '+count:j===1?'01   BRIEF':'02   OUTPUT',10,28)
+  if(j===0){
+   ctx.fillStyle='#ffffff';ctx.font='bold 25px sans-serif'
+   ctx.fillText(bridge.labels[i].textContent,10,83,236)
+   ctx.fillStyle=bridge.busy(i)?'#56e9ae':count?'#ffc776':'#395275'
+   ctx.fillRect(10,115,236,6)
+  }else{
+   ctx.fillStyle='#edf5ff';ctx.font='17px sans-serif'
+   const content=(j===1?task:answer).replace(/\s+/g,' ').trim()
+   let rest=content||'—'
+   for(let y=57;y<=132&&rest;y+=23){
+    let n=Math.min(30,rest.length)
+    while(n>1&&ctx.measureText(rest.slice(0,n)).width>227)n--
+    ctx.fillText(rest.slice(0,n)+(y===126&&rest.length>n?'…':''),10,y,236)
+    rest=rest.slice(n)
+   }
+  }
+  map.needsUpdate=true
+ }
+}
+window.addEventListener('jarvis-tasks',updateScreens)
 function monitor(p,x,z,i,j){
- const g=group(p,x,1.47,z);
+ const g=group(p,x,1.47,z);g.scale.setScalar(.83);g.rotation.y=(j-1)*.32;
  // Display faces -X, while rear housing faces +X.
  box(g,.13,.72,1.15,dark,0,0,0);
- const sc=mesh(g,new T.PlaneGeometry(1.05,.62),new T.MeshBasicMaterial({map:screenTexture(i,j)}),-.073,0,0,false);sc.rotation.y=-Math.PI/2;
+ const sc=mesh(g,new T.PlaneGeometry(1.05,.62),new T.MeshBasicMaterial({map:screenTexture()}),-.073,0,0,false);sc.rotation.y=-Math.PI/2;screens.push({i,j,map:sc.material.map});
  box(g,.12,.3,.1,metal,.05,-.49,0);box(g,.37,.055,.46,metal,0,-.66,0);
 }
 const world=group(scene);
@@ -187,7 +207,7 @@ for(let i=0;i<9;i++){
  const deskZ=-.40,deskX=.83;
  box(g,1.18,.13,1.93,wood,deskX,.84,deskZ);
  for(const dx of [-.48,.48])for(const dz of [-.82,.82])box(g,.09,.76,.09,dark,deskX+dx,.43,deskZ+dz);
- monitor(g,1.28,deskZ-.46,i,0);monitor(g,1.28,deskZ+.46,i,1);
+ for(let j=0;j<3;j++)monitor(g,j===1?1.28:1.1,deskZ+(j-1)*.94,i,j);
  box(g,.32,.045,.65,black,.43,.925,deskZ);
  for(let k=0;k<5;k++)box(g,.022,.013,.55,metal,.3+k*.055,.951,deskZ,false);
  box(g,.18,.055,.12,black,.46,.93,deskZ+.53);
@@ -222,7 +242,7 @@ const stars=new T.BufferGeometry();stars.setAttribute('position',new T.Float32Bu
 const globe=ball(scene,18,18,18,new T.MeshPhongMaterial({color:0x11386a,emissive:0x081324,shininess:30}),-25,-30,-34,false);
 const atmosphere=ball(scene,18.35,18.35,18.35,new T.MeshBasicMaterial({color:0x196db7,side:T.BackSide,transparent:true,opacity:.18}),-25,-30,-34,false);
 // Swap only after WebGL and full geometry have initialized.
-viewport.prepend(renderer.domElement);fallback.hidden=true;viewport.classList.add('webgl-on');
+updateScreens();viewport.prepend(renderer.domElement);fallback.hidden=true;viewport.classList.add('webgl-on');
 const overviewDelta=()=>initial.clone().multiplyScalar(Math.max(1,1.35/camera.aspect));
 const size=()=>{let w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(bridge.selected()<0){camera.position.copy(overviewDelta());controls.target.set(0,0,0);controls.update()}};
 new ResizeObserver(size).observe(viewport);size();
@@ -232,9 +252,9 @@ function move(target,delta){goal={target:target.clone(),pos:target.clone().add(d
 reset.onclick=()=>bridge.overview();
 reset.addEventListener('office-overview',()=>move(new T.Vector3(0,0,0),overviewDelta()));
 focus.onclick=()=>{const room=rooms[bridge.selected()];if(!room){reset.click();return}
- const delta=new T.Vector3(4.0,3.6,6.4),target=room.g.position.clone().add(new T.Vector3(-.35,.85,-.15));
- // Keep the employee clear of the desktop inspector, with the full cabin on narrow screens.
- if(!smallScreen)target.add(new T.Vector3(-delta.z,0,delta.x).normalize().multiplyScalar(1.35));
+ const delta=new T.Vector3(-4.2,2.4,1.65).multiplyScalar(smallScreen?1.35:1),target=room.g.position.clone().add(new T.Vector3(.28,1.12,-.4));
+
+
  move(target,delta);
 };
 animate.onclick=()=>{anim=!anim;animate.textContent=anim?'II':'>';animate.setAttribute('aria-pressed',String(!anim))};
@@ -258,13 +278,16 @@ function pose(room,t){
  const {r,deskZ,phase,i}=room;
  const busy=bridge.busy(i),chosen=bridge.selected()===i;
  r.root.position.set(-.58,0,deskZ);r.root.rotation.y=Math.PI/2;
- r.body.position.y=.88;
+ const level=room.activity=(room.activity||0)+((busy?1:0)-(room.activity||0))*.14;
+ r.body.position.y=.88+.008*Math.sin(t*2+phase);
+ r.body.rotation.x=.11*level;
+ r.body.rotation.y=.10*Math.sin(t*1.4+phase)*level;
  r.head.rotation.y=(chosen?-.36:0)+.07*Math.sin(t*.8+phase);
  r.head.rotation.x=busy?.04*Math.sin(t*5):-.035;
  for(let k=0;k<2;k++){
  const sign=k?1:-1,a=r.arms[k],l=r.legs[k];
  a.upper.rotation.x=-.66+Math.sin(t*(busy?11:2.4)+k+phase)*(busy?.12:.035);
- a.lower.rotation.x=-.80;
+ a.lower.rotation.x=-.80+level*.13*Math.sin(t*11+phase+k*Math.PI);
  a.upper.rotation.z=sign*.10;l.upper.rotation.z=sign*.045;
  l.upper.rotation.x=-Math.PI/2.1;l.lower.rotation.x=Math.PI/2.1;
  }

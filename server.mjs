@@ -1,3 +1,5 @@
+import {spawn} from 'node:child_process'
+import {installed, localReply} from './local.mjs'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
@@ -22,6 +24,7 @@ export function office(env=process.env, request=fetch, port=8787){
     }
     if(req.headers.host!==host) return reply(403,{})
     if(req.method==='GET'){
+      if(req.url==='/local') return reply(200,await installed(request))
       if(req.url==='/models') return reply(200,enabled)
       const file=req.url==='/'?'/index.html':req.url
       if(!/^\/(vendor\/)?[\w.-]+\.(js|html|css)$/.test(file)) return reply(404,{})
@@ -36,10 +39,16 @@ export function office(env=process.env, request=fetch, port=8787){
       req.setEncoding('utf8')
       for await(const part of req){raw+=part;if(raw.length>16000)return reply(413,{})}
       const {provider:p,task,role,lang}=JSON.parse(raw)
-      if(!enabled.includes(p)||!Number.isInteger(role)||!roles[role]||typeof task!=='string'||!task.trim()||task.length>4000)return reply(400,{})
+      const local=typeof p==='string' && p.startsWith('Ollama · ')
+      if((!local&&!enabled.includes(p))||!Number.isInteger(role)||!roles[role]||typeof task!=='string'||!task.trim()||task.length>4000)return reply(400,{})
+      const content='You are a '+roles[role]+'. Produce a text draft only. You cannot take external actions. Reply in '+(lang==='ru'?'Russian':'English')+'. Task: '+task
+      if(local){
+        const answer=await localReply(request,p,content)
+        if(!answer)return reply(answer===null?400:502,{})
+        return reply(200,{answer})
+      }
       const key=env[p.toUpperCase()+'_KEY'], claude=p==='Claude'
       const headers={'content-type':'application/json',...(claude?{'x-api-key':key,'anthropic-version':'2023-06-01'}:{authorization:'Bearer '+key})}
-      const content='You are a '+roles[role]+'. Produce a text draft only. You cannot take external actions. Reply in '+(lang==='ru'?'Russian':'English')+'. Task: '+task
       const response=await request(providers[p],{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(90000),
         body:JSON.stringify({model:env[p.toUpperCase()+'_MODEL'],messages:[{role:'user',content}],...p==='OpenAI'?{max_completion_tokens:2000}:{max_tokens:2000}})})
       if(!response.ok)return reply(502,{})
@@ -51,4 +60,13 @@ export function office(env=process.env, request=fetch, port=8787){
   })
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
-  office().listen(8787,'127.0.0.1',()=>console.log('Jarvis • http://127.0.0.1:8787'))
+  office().on('error',e=>{
+    console.error(e.code==='EADDRINUSE'?'Port 8787 is in use. Close the other server and retry.':e.message)
+    process.exitCode=1
+  }).listen(8787,'127.0.0.1',()=>{
+    const url='http://127.0.0.1:8787'
+    console.log('Jarvis 0.2.0 • '+url)
+    if(process.platform==='win32'&&process.argv.includes('--open')){
+      spawn('explorer.exe',[url],{stdio:'ignore'}).on('error',()=>console.log('Open '+url)).unref()
+    }
+  })
