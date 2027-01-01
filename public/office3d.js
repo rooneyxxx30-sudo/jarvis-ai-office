@@ -61,6 +61,7 @@ function updateScreens(){
  for(const {i,j,map} of screens){
   const [phase,task,answer,count]=bridge.summary(i)
   const ctx=map.image.getContext('2d')
+  if(i===1&&j===1&&bridge.market){ctx.drawImage(bridge.market,0,0);map.needsUpdate=true;continue}
   ctx.fillStyle='#071627';ctx.fillRect(0,0,256,144)
   ctx.fillStyle=bridge.busy(i)?'#73efc7':'#a7ceff'
   ctx.font='bold 20px sans-serif'

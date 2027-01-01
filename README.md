@@ -1,4 +1,4 @@
-# Jarvis AI Office · 0.4.0 preview
+# Jarvis AI Office · 0.4.1 preview
 
 Give Jarvis a brief in a 3D office with nine robots. Review the suggested team and let the robots pass their drafts along until the final review. English and Russian. [Русская инструкция](README.ru.md)
 
@@ -11,6 +11,15 @@ Give Jarvis a brief in a 3D office with nine robots. Review the suggested team a
 1. Download the ZIP above and extract all files.
 2. Double-click `start.cmd` in the extracted folder. It uses a standard Program Files install of Node.js 22+ or downloads a portable Node.js 24.24.0 executable from nodejs.org to `%LOCALAPPDATA%\JarvisOffice` and verifies its SHA-256 before launch. The first download requires internet and PowerShell. No changes to PATH.
 3. Keep the terminal open. If the browser does not launch, open [Jarvis](http://127.0.0.1:8787) on the same computer. Choose EN. Close the terminal to stop.
+
+## Trading · DEMO
+
+Click **Trading · DEMO** to replay BTC/USD, ETH/USD, SOL/USD or EUR/USD. This reads public 15-minute OHLC data from Kraken with a Coinbase fallback for crypto pairs. No exchange keys, orders, broker connections, signals from webhooks or live trading. Refresh runs once a minute while the panel is open and visible. View the source and UTC window before interpreting a chart. Candle times denote interval starts. The trader's middle monitor retains the last chart snapshot after closing the desk.
+
+- Each symbol has its own rolling replay of the available history and starts with USD 10,000 in virtual equity. This is not a persistent portfolio. The chart shows the latest 44 or 96 candles. The journal covers the full window with 60 warm-up bars. Switching data sources can change the time window and results.
+- Long and short entries combine EMA 9/21/50, RSI 14, MACD histogram, distance to EMA 21 below 0.8% and an ATR filter. Signals use closed bars and simulated entries use the next open. Sizing uses 0.5% nominal risk with a 20% position cap. Stop distance is 1.5 ATR bounded to 0.3–5% of entry, target 3 ATR. One position, ten entries per UTC day, three bars of cooldown and a 2% daily drawdown trigger from day-start equity to suspend entries.
+- Costs assume 0.05% fees and 0.02% slippage per side. Gaps through a stop use the open. If both levels are touched, stop takes priority after open checks. Marked equity includes open exposure. No borrowing costs, funding or guaranteed execution. All results are hypothetical.
+- **CSV** exports closed simulated trades. **Draft for trader** copies summary metrics into the editor for optional review. No model request is made by opening the desk or preparing the draft.
 
 ## Jarvis · automatic handoffs in 0.4.0
 

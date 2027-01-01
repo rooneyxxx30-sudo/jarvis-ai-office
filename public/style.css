@@ -57,3 +57,23 @@
 .active-project .track .current{background:linear-gradient(90deg,#41a699,#a8ffea,#41a699);background-size:200% 100%;animation:running 1.2s linear infinite}
 @keyframes running{to{background-position:200% 0}}
 @media(prefers-reduced-motion:reduce){.active-project .track .current{animation:none}}
+#openDesk,#deskText{color:#92f0d8;background:#123036;border-color:#316264;letter-spacing:0}
+#desk{color:#e2edff;background:#0c1828;border:1px solid #324c63;border-radius:20px;width:min(93vw,1000px);max-height:94dvh;overflow:auto;padding:22px;font-variant-numeric:tabular-nums}
+#desk::backdrop{background:#010714d9}
+#desk select{margin:0}
+#deskTitle{font-size:20px}
+#marketStatus{color:#efcf8f}
+#where,#readout,#keys{font-size:12px;color:#a5b9cd;line-height:1.6}
+#deskStats{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0}
+#deskStats div{background:#142439;border-radius:10px;padding:10px;display:grid;gap:4px}
+#keys span{margin-right:14px;color:#ffe094}
+#keys span:nth-child(2){color:#80b5ff}
+#keys span:nth-child(3){color:#bd99fd}
+#candles{height:clamp(200px,33vh,360px);background:#071321;border-radius:10px;cursor:crosshair;margin:6px 0}
+#log{overflow:auto;max-height:145px;margin:10px 0}
+#log table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px;text-align:right}
+#log td,#log th{padding:7px;border-bottom:1px solid #203449}
+#log th{position:sticky;top:0;background:#142439;color:#aac4de}
+#log td:first-child,#log th:first-child{text-align:left}
+#deskHelp{line-height:1.5}
+@media(max-width:650px){header small{display:none}#desk{padding:12px}#deskStats{grid-template-columns:repeat(3,1fr)}#deskStats div{padding:6px;font-size:13px}#deskTitle{font-size:13px}#desk button,#desk select,#openDesk{font-size:12px;padding:8px}#journalTitle{font-size:13px}#keys span{margin-right:6px}}

@@ -197,3 +197,51 @@ test('End-to-end handoff through the HTTP server with a simulated model',async t
  assert.equal(item.answer,'output-3')
  assert.equal(item.done,false)
 })
+
+import {makeFeed,normalize} from './candles.mjs'
+import {direction,exitAt,replay} from './public/replay.js'
+const sample=Array.from({length:80},(_,i)=>[900*(i+1),100,102,98,101,5])
+test('Both candle formats normalize to closed bars only',()=>{
+ const data={result:{XXBTZUSD:sample,last:0}}
+ const closed=normalize(data,'Kraken',900*81)
+ assert.equal(closed.length,79)
+ const cb=sample.map(([t,o,h,l,c,v])=>[t,l,h,o,c,v]).reverse()
+ assert.deepEqual(normalize(cb,'Coinbase',900*80),closed)
+ assert.throws(()=>normalize({result:{X:[...sample.slice(0,5),...sample.slice(6)]}},'Kraken'))
+ const r=replay(closed)
+ assert.equal(r.trades.length,0)
+ assert.equal(r.equity,10000)
+ assert.equal(r.last.atr,4)
+ assert.equal(r.last.rsi,50)
+})
+test('Data feed fails closed, caches by pair and never substitutes a stablecoin for USD',async()=>{
+ const urls=[]
+ const feed=makeFeed(async (url,opt)=>{
+   urls.push(url)
+   assert.equal(opt.redirect,'error')
+   if(url.includes('kraken'))throw Error('unavailable')
+   return Response.json(sample.map(([t,o,h,l,c,v])=>[t,l,h,o,c,v]))
+ })
+ await assert.rejects(feed('BAD'))
+ await assert.rejects(feed('EUR'))
+ assert.equal(urls.length,1)
+ assert.equal((await feed('BTC')).source,'Coinbase')
+ await feed('BTC')
+ assert.equal(urls.length,3)
+ assert.ok(urls[2].includes('/BTC-USD/'))
+})
+test('Trend and momentum filters agree for mirrored long and short candidates',()=>{
+ const s={fast:101,mid:100,slow:99,close:100.2,open:100,rsi:55,hist:.2,atr:1}
+ assert.equal(direction(s,{rsi:54,hist:.1}),1)
+ assert.equal(direction({...s,atr:4},{rsi:54,hist:.1}),0)
+ assert.equal(direction({...s,fast:99,slow:101,close:99.8,rsi:45,hist:-.2},{rsi:46,hist:-.1}),-1)
+})
+test('Paper exit handles gaps, stop priority and short targets',()=>{
+ const both={open:100,high:104,low:96}
+ const buy={side:1,stop:98,target:103}
+ const sell={side:-1,stop:102,target:97}
+ assert.deepEqual(exitAt(buy,both,{}),[98,'SL'])
+ assert.deepEqual(exitAt(sell,both,{}),[102,'SL'])
+ assert.deepEqual(exitAt(sell,{...both,high:101},{}),[97,'TP'])
+ assert.deepEqual(exitAt(buy,{...both,open:94},{}),[94,'SL'])
+})

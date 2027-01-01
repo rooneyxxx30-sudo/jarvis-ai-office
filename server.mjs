@@ -1,3 +1,4 @@
+import {makeFeed} from './candles.mjs'
 import {spawn} from 'node:child_process'
 import {installed, localReply} from './local.mjs'
 import {createServer} from 'node:http'
@@ -15,6 +16,7 @@ const roles = ['Analyst','Paper trading tutor (fictional practice only)','Develo
 export function office(env=process.env, request=fetch, port=8787){
   const enabled=Object.keys(providers).filter(p=>env[p.toUpperCase()+'_KEY'] && env[p.toUpperCase()+'_MODEL'])
   const host='127.0.0.1:'+port
+  const candles=makeFeed(request)
   let busy=false
   return createServer(async(req,res)=>{
     function reply(code,value,type='application/json'){
@@ -24,6 +26,10 @@ export function office(env=process.env, request=fetch, port=8787){
     }
     if(req.headers.host!==host) return reply(403,{})
     if(req.method==='GET'){
+      if(/^\/candles\/(BTC|ETH|SOL|EUR)$/.test(req.url)){
+        if(req.headers['sec-fetch-site']==='cross-site')return reply(403,{})
+        try{return reply(200,await candles(req.url.split('/')[2]))}catch{return reply(503,{})}
+      }
       if(req.url==='/local') return reply(200,await installed(request))
       if(req.url==='/models') return reply(200,enabled)
       const file=req.url==='/'?'/index.html':req.url
@@ -65,7 +71,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
     process.exitCode=1
   }).listen(8787,'127.0.0.1',()=>{
     const url='http://127.0.0.1:8787'
-    console.log('Jarvis 0.4.0 • '+url)
+    console.log('Jarvis 0.4.1 • '+url)
     if(process.platform==='win32'&&process.argv.includes('--open')){
       spawn('explorer.exe',[url],{stdio:'ignore'}).on('error',()=>console.log('Open '+url)).unref()
     }

@@ -42,7 +42,7 @@ export function approve(item,automatic=false){
 }
 export function report(item,roles,lang){
  const ru=lang==='ru'
- return ['# Jarvis AI Office · 0.4.0',item.task,...item.history.map((h,i)=>
+ return ['# Jarvis AI Office · 0.4.1',item.task,...item.history.map((h,i)=>
   '## '+(i+1)+'. '+roles[h.role]+' · '+(h.provider|| (ru?'Вручную':'Manual'))+
   (h.automatic?(ru?' · автопередача':' · auto handoff'):'')+(h.edited&&h.provider?(ru?' + правки':' + edits'):'')+'\n\n'+h.answer)].join('\n\n')+'\n'
 }

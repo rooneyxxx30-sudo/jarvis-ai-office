@@ -1,3 +1,4 @@
+import './trading.js'
 import {suggest,execute,autoPrompt} from './autopilot.js'
 import {templates,teamTask,duty,stagePrompt,approve,reopen,report} from './team.js'
 import {route,captions} from './workflow.js'
