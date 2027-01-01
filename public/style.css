@@ -14,3 +14,32 @@
 #details{padding:0 16px;overflow:auto;max-height:32vh;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 #details div{margin:4px 0 12px}
 #details strong{font-size:12px;color:#a2b6d1}
+#modes{display:flex;background:#091320;border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
+#modes button{flex:1;color:#a1b4cb;background:transparent;border:1px solid transparent;font-size:14px;padding:8px}
+#modes button[aria-pressed=true]{background:#19333c;border-color:#376563;color:#91f8dd}
+#builder{padding:0 0 10px}
+#steps{border-left:1px solid #365368;margin-left:10px}
+.step{display:grid;align-items:center;grid-template-columns:30px 1fr 30px;gap:6px;margin:0 0 7px -10px}
+.step small{background:#142637;color:#79e6d4;padding:5px;border-radius:8px}
+.step select,.step button{padding:6px;margin:0;font-size:14px;background:#101e30}
+.step button:disabled{visibility:hidden}
+#more{font-size:13px;padding:5px 8px;background:transparent;color:#93efde}
+#progress{position:absolute;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;top:12px;left:8px;right:8px;z-index:1;pointer-events:none}
+#progress button{pointer-events:auto;max-width:100%;padding:7px 10px;font-size:12px;background:#0b1829e8;color:#bbcee0;border-radius:18px}
+#progress .past{color:#89f2cb}
+#progress .current{background:#7eedcf;color:#091f25;border-color:#7eedcf;font-weight:650}
+.project{background:#112338;border:1px solid #2e5464}
+.project h3{font-size:16px;margin:9px 0;max-height:140px;overflow:auto}
+.project p{line-height:1.45;margin:6px 0 10px;color:#b0c6df}
+.project .track{display:flex;gap:5px}
+.track span{height:5px;background:#324359;border-radius:4px;flex:1}
+.track .past{background:#75eaca}
+.track .current{background:#fdc079}
+.project details{padding:7px 0;border-bottom:1px solid #294259}
+.project summary{font-size:13px;cursor:pointer;color:#a3efdf}
+.project details div{max-height:235px;overflow:auto;font-size:14px}
+.project .agent{color:#ffcc8d;border:0;padding:0;margin:12px 0 3px;background:none;font-size:15px}
+.project textarea{margin:7px 0;background:#091828;min-height:66px;font-size:14px}
+.project .approve{width:100%;margin:7px 0;padding:10px;background:#74efd0;color:#081e22;font-weight:700;font-size:14px}
+.project button{overflow-wrap:anywhere;max-width:100%}
+@media(max-width:700px){#progress button{padding:5px 7px;font-size:11px}}

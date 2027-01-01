@@ -70,3 +70,45 @@ test('Ollama: installed model, no secrets, reject unknown and remote models',asy
  assert.deepEqual(await (await send('Ollama · test:1b')).json(),{answer:'Привет'})
  assert.equal(chats,1)
 })
+
+import {templates,teamTask,stagePrompt,approve,reopen,report} from './public/team.js'
+
+test('A project advances only after a reviewed response and survives reloads',()=>{
+ const task=teamTask('Demo',templates[0].roles)
+ assert.throws(()=>approve(task))
+ assert.equal(task.role,0)
+ task.answer='Research notes'
+ approve(task)
+ assert.equal(task.role,8)
+ assert.equal(task.answer,'')
+ assert.match(stagePrompt(task,'en'),/Research notes/)
+ task.answer='Edited script'
+ approve(task)
+ const next=JSON.parse(JSON.stringify(task))
+ assert.equal(next.role,7)
+ const prompt=stagePrompt(next,'ru')
+ assert.match(prompt,/Demo/)
+ assert.match(prompt,/Edited script/)
+ assert.doesNotMatch(prompt,/Research notes/)
+ next.answer='Caption'
+ approve(next)
+ assert.equal(next.done,true)
+ assert.throws(()=>approve(next))
+ const text=report(next,Array.from({length:9},(_,i)=>String(i)),'en')
+ assert.match(text,/Research notes[\s\S]+Edited script[\s\S]+Caption/)
+ reopen(next)
+ assert.equal(next.done,false)
+ assert.equal(next.answer,'Caption')
+ reopen(next)
+ assert.equal(next.role,8)
+ assert.equal(next.answer,'Edited script')
+})
+test('Team size, role and handoff length limits',()=>{
+ for(const plan of [[0],[0,1,2,3,4,5],[0,9],[1,-1],[0,'1']])assert.throws(()=>teamTask('x',plan))
+ const item=teamTask('a'.repeat(4000),[4,0,1,2,3])
+ item.answer='x'.repeat(12001)
+ assert.throws(()=>approve(item))
+ item.answer='x'.repeat(12000)
+ approve(item)
+ assert.ok(stagePrompt(item,'ru').length<=16500)
+})

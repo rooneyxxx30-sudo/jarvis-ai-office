@@ -1,6 +1,6 @@
-# Jarvis AI Office · 0.2.0 preview
+# Jarvis AI Office · 0.3.0 preview
 
-Assign work to nine roles in a 3D office. Keep a local queue, request a text draft from a configured model, then review it yourself. English and Russian. [Русская инструкция](README.ru.md)
+Give nine robots a shared brief in a 3D office. Assemble a team, edit each draft and pass approved work to the next role. English and Russian. [Русская инструкция](README.ru.md)
 
 [Download ZIP](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/archive/refs/heads/main.zip) · [Watch the 0.1 demo](https://youtube.com/shorts/A6wCDw40UHs) · [Mobile preview](mobile.png) · [Report a bug](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/issues/new)
 
@@ -12,7 +12,16 @@ Assign work to nine roles in a 3D office. Keep a local queue, request a text dra
 2. Double-click `start.cmd` in the extracted folder. It uses a standard Program Files install of Node.js 22+ or downloads a portable Node.js 24.24.0 executable from nodejs.org to `%LOCALAPPDATA%\JarvisOffice` and verifies its SHA-256 before launch. The first download requires internet and PowerShell. No changes to PATH.
 3. Keep the terminal open. If the browser does not launch, open [Jarvis](http://127.0.0.1:8787) on the same computer. Choose EN. Close the terminal to stop.
 
-## Try a workflow
+## Team projects in 0.3.0
+
+1. Choose **Team**. Pick **Short video**, **Product feature** or **Launch**. Build a sequence of two to five roles by changing the menus, removing steps or adding another stage.
+2. Enter one brief, e.g. “Introduce local AI in a 30-second short for first-time users.” Click **Create project**. The short video template starts with an analyst, passes the research to the video editor and ends with social copy.
+3. Enter a result manually, or select a model and click **Run** on the project card. Review or edit the draft. Click **Approve** to advance. That action makes no model call. Start each stage separately, with the provider you choose.
+4. Click **Reopen stage** to revise the last approved result. **Download report** saves the brief and approved stages as text, even before the project is complete.
+
+Project drafts and history stay in the same browser and origin, including after reload. Use a single tab while editing. Keep a copy of important reports before clearing site data. Existing 0.2 tasks remain available at the same local URL. Each brief supports 4,000 characters and each approved result 12,000. The robots produce text, including scripts and shot lists. The app does not automatically upload or post anything.
+
+## Single agent
 
 - Type **Jarvis, video editor, draft a 30-second script on solar power** and click Add task. Or tap Voice in a supported browser, say the same command, review it and add the task. Speech input is push-to-talk. It never starts a model request.
 - Select a role and open Details for its current brief, status and reply. Each desk has three monitors. Amber indicates pending tasks, mint indicates a running model request.
@@ -39,7 +48,7 @@ Copy .env.example to .env. Fill one KEY and MODEL pair with your own API key and
 node --env-file=.env server.mjs
 ```
 
-Choose a provider and click Run on a task. Only the selected task, role instruction and language go to that provider. A new run replaces the previous draft on success. OpenAI and DeepSeek use chat completions, Qwen uses the international DashScope endpoint, Claude uses Messages. Pick compatible models. Provider fees may apply. The included tests use mocked replies for local and cloud models. Account access, regional availability and model support require live verification.
+Choose a provider and click Run on a task. Each call sends the brief, role instruction and language to the selected provider. Team calls also include the most recent approved result. Check it before switching from a local to a cloud model. A new run replaces the previous draft on success. OpenAI and DeepSeek use chat completions, Qwen uses the international DashScope endpoint, Claude uses Messages. Pick compatible models. Provider fees may apply. The included tests use mocked replies for local and cloud models. Account access, regional availability and model support require live verification.
 
 ## Boundaries
 
