@@ -2,7 +2,20 @@
 
 Assign work to nine roles in a 3D office. Keep a local queue, request a text draft from a configured model, then review it yourself. English and Russian. [Русская инструкция](README.ru.md)
 
-## Run locally
+[Download ZIP](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/archive/refs/heads/main.zip) · [Mobile preview](mobile.png) · [Report a bug](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/issues/new)
+
+![Nine roles in the 3D office and a local task board](office.png)
+
+## Windows quick start
+
+1. Install [Node.js](https://nodejs.org/en/download) 22 or 24. Download the ZIP above and extract all files.
+2. Open the extracted project folder and double-click `start.cmd`. Leave the terminal open.
+3. Open [Jarvis on this computer](http://127.0.0.1:8787). Select **EN** if needed.
+4. Choose **Video editor**, enter a brief and click **Add task**. The queue works without an API key. For AI replies, see **Optional model calls** below.
+
+Close the terminal to stop the server. If Windows cannot find Node.js, restart the terminal after installation and check `node --version`.
+
+## Run from a terminal
 
 Install Node.js 22 or 24. Extract the archive and run these commands from the folder containing server.mjs. No package install is needed.
 
@@ -33,5 +46,3 @@ Choose a provider and click Run on a task. Only the selected task, role instruct
 ## Development
 
 The UI lives in public/app.js and public/office3d.js. The server allowlists static paths and provider endpoints. Run node --test test.mjs before proposing changes. Include steps, browser version and expected behavior with any bug report. Remove personal data from screenshots.
-
-[Mobile preview](mobile.png)
