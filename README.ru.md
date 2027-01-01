@@ -1,6 +1,6 @@
 # Jarvis AI Office · 0.1.0
 
-[Скачать ZIP](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/archive/refs/heads/main.zip) · [Вид на телефоне](mobile.png) · [Сообщить об ошибке](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/issues/new)
+[Скачать ZIP](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/archive/refs/heads/main.zip) · [Демо за 18 секунд](https://youtube.com/shorts/A6wCDw40UHs) · [Вид на телефоне](mobile.png) · [Сообщить об ошибке](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/issues/new)
 
 ![Девять ролей и список задач в офисе](office.png)
 

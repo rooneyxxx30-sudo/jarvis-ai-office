@@ -2,7 +2,7 @@
 
 Assign work to nine roles in a 3D office. Keep a local queue, request a text draft from a configured model, then review it yourself. English and Russian. [Русская инструкция](README.ru.md)
 
-[Download ZIP](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/archive/refs/heads/main.zip) · [Mobile preview](mobile.png) · [Report a bug](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/issues/new)
+[Download ZIP](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/archive/refs/heads/main.zip) · [Watch the 18-second demo](https://youtube.com/shorts/A6wCDw40UHs) · [Mobile preview](mobile.png) · [Report a bug](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/issues/new)
 
 ![Nine roles in the 3D office and a local task board](office.png)
 
