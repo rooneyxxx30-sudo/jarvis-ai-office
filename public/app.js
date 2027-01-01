@@ -1,3 +1,4 @@
+import {suggest,execute,autoPrompt} from './autopilot.js'
 import {templates,teamTask,duty,stagePrompt,approve,reopen,report} from './team.js'
 import {route,captions} from './workflow.js'
 const $=id=>document.getElementById(id)
@@ -32,7 +33,7 @@ $('srt').onclick=()=>{
  }
 }
 function parseCommand(text){
- if(teamMode){$('task').value=text;return}
+ if(teamMode){$('task').value=text;showSuggestion();return}
  const cmd=route(text)
  if(cmd.role!==null)select(cmd.role)
  $('task').value=cmd.task
@@ -69,7 +70,7 @@ async function refresh(initial=false){
   if(!initial)$('status').textContent=local.length?t('Найдено моделей Ollama: ','Ollama models found: ')+local.length:t('Модели Ollama не найдены.','No Ollama models found.')
   if(!initial)box.onchange()
  }catch{$('status').textContent=t('Сервер недоступен','Server unavailable')}
- finally{$('refresh').disabled=false}
+ finally{$('refresh').disabled=!!automaticRun}
 }
 $('refresh').onclick=()=>refresh()
 function select(i){
@@ -134,14 +135,127 @@ function buildSteps(){
 }
 $('more').textContent=t('+ Добавить этап','+ Add stage')
 $('more').onclick=()=>{plan.push(4);$('preset').value=-1;buildSteps()}
-function mode(value){
+let autoMode=false
+let automaticRun=null
+$('auto').textContent=t('Джарвис','Jarvis')
+function showSuggestion(){
+ const panel=$('suggestion')
+ panel.hidden=!autoMode
+ if(!autoMode)return
+ const brief=$('task').value.trim()
+ panel.replaceChildren()
+ const title=document.createElement('small')
+ title.textContent=brief?t('Состав команды','Suggested team'):t('Пример задания','Example brief')
+ panel.append(title)
+ if(!brief){
+  const sample=document.createElement('button')
+  sample.type='button'
+  sample.textContent=t('Подготовь ролик на 30 секунд о локальном ИИ','Plan a 30-second video about local AI')
+  sample.onclick=()=>{$('task').value=sample.textContent;showSuggestion();$('task').focus()}
+  panel.append(sample)
+  return
+ }
+ for(const [index,role] of suggest(brief).entries()){
+  const line=document.createElement('div')
+  const order=document.createElement('b')
+  order.textContent=String(index+1).padStart(2,'0')
+  line.append(order,roles[role])
+  line.title=duty(role,language)
+  panel.append(line)
+ }
+}
+$('task').addEventListener('input',showSuggestion)
+$('auto').onclick=()=>mode(true,true)
+function autoControls(item,node){
+ const active=automaticRun?.item===item
+ const provider=$('provider').value
+ const left=item.plan.length-item.history.length
+ if(active){
+  const key=automaticRun
+  const stop=node('button',key.pause?t('Пауза запрошена','Pause requested'):t('Пауза после этапа','Pause after stage'),()=>{
+   key.pause=true
+   stop.disabled=true
+   stop.textContent=t('Пауза запрошена','Pause requested')
+  })
+  stop.className='pause'
+  stop.disabled=key.pause
+  node('p',t('Текущий запрос завершится. Оставьте вкладку открытой.','The current request will finish. Keep this tab open.'))
+  return
+ }
+ if(item.notice)node('p',notice(item.notice)).className='notice'
+ if(item.answer){
+  if(left===1)node('p',t('Проверьте итог. Утверждение только сохранит результат в офисе.','Check the final draft. Approval only saves the result in this office.'))
+  return
+ }
+ if(!provider){
+  node('p',t('Выберите модель выше для автоматического запуска или заполните этап вручную.','Select a model above to run automatically, or enter a result by hand.'))
+  return
+ }
+ if(running)return
+ node('p',rolesFor(item))
+ const start=node('button',(item.history.length?t('Продолжить','Resume'):t('Запустить команду','Run team'))+' · '+provider,()=>launch(item,provider))
+ start.className='launch'
+ node('p',t('Запросов до проверки: ','Requests before review: ')+left+
+  t('. Передаются задание и последний результат. ','. Sends the brief and most recent output. ')+
+  (provider.startsWith('Ollama · ')?t('Локальная модель.','Local model.'):t('Провайдер может взимать плату.','Provider charges may apply.')))
+}
+function rolesFor(item){
+ return item.plan.slice(item.history.length).map(i=>roles[i]).join(' → ')
+}
+function notice(key){
+ return ({
+  paused:t('Пауза. Выполненные этапы сохранены.','Paused. Completed stages saved.'),
+  error:t('Ответ не получен. Проверьте модель и продолжите с этого этапа.','No reply. Check the model and resume at this stage.'),
+  long:t('Сократите ответ до 12 000 символов и утвердите вручную.','Shorten to 12,000 characters and approve manually.'),
+  storage:t('Нет места в браузере. Скачайте отчёт до перезагрузки.','Storage full. Download the report before reloading.'),
+  interrupted:t('Работа прервалась. Проверьте последний этап перед повторным запросом.','Interrupted. Review progress before sending another request.')
+ })[key]||''
+}
+async function requestDraft(body){
+ const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!r.ok)throw Error('No reply')
+ return (await r.json()).answer
+}
+async function launch(item,provider){
+ if(running||!provider||item.done||item.answer)return
+ const session={item,pause:false}
+ automaticRun=session
+ running=item
+ $('lang').disabled=true
+ $('provider').disabled=true
+ $('refresh').disabled=true
+ $('status').textContent=''
+ item.notice='interrupted'
+ const checkpoint=()=>{
+  const stored=persist()
+  render()
+  return stored
+ }
+ try{
+  if(!checkpoint()){item.notice='storage';return}
+  const outcome=await execute(item,{provider,lang:language,request:requestDraft,checkpoint,paused:()=>session.pause})
+  item.notice=outcome==='review'?'':outcome
+ }catch{item.notice='error'}
+ finally{
+  running=null
+  automaticRun=null
+  $('lang').disabled=false
+  $('provider').disabled=false
+  $('refresh').disabled=false
+  save()
+ }
+}
+function mode(value,auto=false){
+ autoMode=auto
+ showSuggestion()
+ $('auto').setAttribute('aria-pressed',String(auto))
  teamMode=value
- $('team').setAttribute('aria-pressed',String(value))
+ $('team').setAttribute('aria-pressed',String(value&&!auto))
  $('solo').setAttribute('aria-pressed',String(!value))
  $('role').hidden=value
- $('builder').hidden=!value
- $('title').textContent=value?t('Задача команды','Team brief'):t('Новая задача','New task')
- $('add').textContent=value?t('Создать проект','Create project'):t('Добавить задачу','Add task')
+ $('builder').hidden=!value||auto
+ $('title').textContent=auto?t('Поручить Джарвису','Ask Jarvis'):value?t('Задача команды','Team brief'):t('Новая задача','New task')
+ $('add').textContent=auto?t('Создать план','Create plan'):value?t('Создать проект','Create project'):t('Добавить задачу','Add task')
  $('task').placeholder=value?t('Что должна подготовить команда?','What should the team produce?'):soloPlaceholder
  updateHint()
 }
@@ -149,7 +263,7 @@ const soloPlaceholder=$('task').placeholder
 function updateHint(){
  $('timing').hidden=teamMode||selected!==8
  $('duration').disabled=$('timing').hidden
- $('example').textContent=teamMode?t('Вы утверждаете каждый этап. Без модели можно вписать результат вручную.','You approve every step. Enter a result manually or use a model.'):selected===8?t('Для SRT вставьте готовый текст. Таймкоды примерные.','Paste a script for SRT. Timing is approximate.'):commandExample
+ $('example').textContent=autoMode?t('Подбор по ключевым словам. План бесплатный. Команду запускаете вы, Джарвис передаёт черновики до итоговой проверки.','Keyword matching creates a free plan. Start the team to pass drafts automatically until final review.'):teamMode?t('Вы утверждаете каждый этап. Без модели можно вписать результат вручную.','You approve every step. Enter a result manually or use a model.'):selected===8?t('Для SRT вставьте готовый текст. Таймкоды примерные.','Paste a script for SRT. Timing is approximate.'):commandExample
 }
 $('team').onclick=()=>mode(true)
 $('solo').onclick=()=>mode(false)
@@ -165,7 +279,7 @@ function drawProgress(){
   const completed=i<item.history.length
   const active=i===item.history.length
   tag.className=completed?'past':active?'current':''
-  tag.textContent=(completed?'✓ ':i+1+' ')+roles[role]
+  tag.textContent=(completed?(item.history[i].automatic?'↳ ':'✓ '):i+1+' ')+roles[role]
   tag.title=duty(role,language)
   tag.onclick=()=>select(role)
   panel.append(tag)
@@ -175,7 +289,7 @@ function teamCard(item,node,card){
  const index=item.history.length
  const phase=item.done?t('Завершено','Complete'):running===item?t('В работе…','Working…'):item.answer?t('На проверке','Review'):t('Ожидает','Ready')
  card.classList.add('project')
- node('small',phase+'  ·  '+t('Утверждено ','Approved ')+index+' / '+item.plan.length)
+ node('small',(item.auto?'JARVIS  ·  ':'')+phase+'  ·  '+(item.auto?t('Этапы ','Stages '):t('Утверждено ','Approved '))+index+' / '+item.plan.length)
  node('h3',item.task)
  const track=node('div','')
  track.className='track'
@@ -188,7 +302,7 @@ function teamCard(item,node,card){
  for(const [i,h] of item.history.entries()){
   const block=node('details','')
   const label=document.createElement('summary')
-  label.textContent='✓  '+roles[h.role]+'  ·  '+(h.provider||t('Вручную','Manual'))+(h.edited&&h.provider?' ✎':'')
+  label.textContent=(h.automatic?t('↳  Авто · ','↳  Auto · '):'✓  ')+roles[h.role]+'  ·  '+(h.provider||t('Вручную','Manual'))+(h.edited&&h.provider?' ✎':'')
   const value=document.createElement('div')
   value.textContent=h.answer
   block.append(label,value)
@@ -197,6 +311,7 @@ function teamCard(item,node,card){
  if(!item.done){
   node('button',(index+1)+' · '+roles[item.role]+'  ◎',()=>select(item.role)).className='agent'
   node('p',duty(item.role,language))
+  if(item.auto)autoControls(item,node)
   if(item.provider)node('small',item.provider)
   const draft=node('textarea','')
   draft.value=item.answer
@@ -205,14 +320,15 @@ function teamCard(item,node,card){
   draft.rows=item.answer?5:2
   draft.disabled=running===item
   const provider=$('provider').value
-  if(provider&&!running){
+  if(provider&&!running&&(!item.auto||item.answer)){
    node('button',t('Запустить','Run')+' · '+provider,()=>{
     if(!item.answer.trim()||confirm(t('Заменить текущий текст ответом модели?','Replace this draft with a model reply?')))run(item)
    })
-   node('p',t('Модель получит задание, инструкцию роли и последний утверждённый результат.','The model gets the brief, role instruction and last approved output.'))
+   node('p',t('Модель получит задание, инструкцию роли и последний результат.','The model gets the brief, role instruction and most recent output.'))
   }
   const next=item.plan[index+1]
   const accept=node('button',next===undefined?t('Утвердить и завершить','Approve and finish'):t('Утвердить → ','Approve → ')+roles[next],()=>{
+   item.notice=''
    approve(item)
    save()
    if(!item.done)select(item.role)
@@ -226,15 +342,20 @@ function teamCard(item,node,card){
   check()
   draft.oninput=()=>{
    item.answer=draft.value
+   if(item.auto){
+    const launch=card.querySelector('.launch')
+    if(launch)launch.disabled=!!item.answer
+   }
    item.edited=true
    check()
    persist()
   }
   draft.onchange=()=>{inspect();window.dispatchEvent(new Event('jarvis-tasks'))}
-  if(next!==undefined)node('p',t('Следующий этап запускается отдельно.','Start the next stage separately.'))
+  if(next!==undefined&&!item.auto)node('p',t('Следующий этап запускается отдельно.','Start the next stage separately.'))
  }
  if(index)node('button',t('Вернуть этап','Reopen stage'),()=>{
   if(!item.done&&item.answer.trim()&&!confirm(t('Удалить текущий черновик и вернуть предыдущий этап?','Discard the current draft and reopen the previous stage?')))return
+  item.notice=''
   reopen(item)
   save()
   select(item.role)
@@ -280,7 +401,7 @@ function inspect(){
 }
 window.jarvisOffice={labels,summary,selected:()=>selected,select,overview:()=>select(-1),busy:i=>running?.role===i}
 function persist(){
- try{localStorage.jarvisTasks=JSON.stringify(list)}catch{$('status').textContent=t('Хранилище заполнено. Изменения не сохранены.','Storage full. Changes unsaved.')}
+ try{localStorage.jarvisTasks=JSON.stringify(list);return true}catch{$('status').textContent=t('Хранилище заполнено. Изменения не сохранены.','Storage full. Changes unsaved.')}
 }
 function save(){persist();render()}
 $('task').addEventListener('input',()=>{$('status').textContent=''})
@@ -289,9 +410,12 @@ document.querySelector('form').onsubmit=e=>{
  if(teamMode){
   const brief=$('task').value.trim()
   if(!brief||brief.length>4000){$('status').textContent=t('Введите задачу до 4000 символов','Enter a brief up to 4000 characters');return}
-  list.unshift(teamTask(brief,plan))
+  const project=teamTask(brief,autoMode?suggest(brief):plan)
+  project.auto=autoMode
+  list.unshift(project)
   $('task').value=''
   $('status').textContent=''
+  showSuggestion()
   select(-1)
   save()
   $('queue').scrollIntoView({block:'start'})
@@ -307,9 +431,8 @@ async function run(item){
  running=item;$('lang').disabled=true;render();$('status').textContent=''
  const provider=$('provider').value
  try{
-  const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,role:item.role,task:item.plan?stagePrompt(item,language):item.task,lang:document.documentElement.lang})})
-  if(!r.ok)throw Error()
-  item.answer=(await r.json()).answer;item.provider=provider;item.edited=false
+  item.answer=await requestDraft({provider,role:item.role,task:item.auto?autoPrompt(item,language):item.plan?stagePrompt(item,language):item.task,lang:language})
+  item.provider=provider;item.edited=false;item.notice=''
  }catch{$('status').textContent=provider.startsWith('Ollama · ')?t('Нет ответа Ollama. Проверьте модель и нажмите ↻.','Check Ollama and refresh models.'):t('Нет ответа. Проверьте модель, ключ и доступ к API.','No reply. Check model, key and API access.')}
  finally{running=null;$('lang').disabled=false;save()}
 }
@@ -334,7 +457,11 @@ function render(){
    if(action){el.onclick=action;el.disabled=running===item}
    return el
   }
-  if(item.plan){teamCard(item,node,card);continue}
+  if(item.plan){
+   if(running===item)card.classList.add('active-project')
+   teamCard(item,node,card)
+   continue
+  }
   node('small',roles[item.role]+' · '+(item.done?t('Готово','Done'):running===item?t('В работе…','Working…'):item.answer?t('На проверке','Review'):t('В очереди','Queued')))
   node('div',item.task)
   if(item.answer){node('small',item.provider);node('div',item.answer)}

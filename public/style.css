@@ -43,3 +43,17 @@
 .project .approve{width:100%;margin:7px 0;padding:10px;background:#74efd0;color:#081e22;font-weight:700;font-size:14px}
 .project button{overflow-wrap:anywhere;max-width:100%}
 @media(max-width:700px){#progress button{padding:5px 7px;font-size:11px}}
+#modes button{padding:9px 3px;font-size:13px}
+#suggestion{padding:12px 14px;border:1px solid #2f5361;background:linear-gradient(120deg,#122937,#101e32);border-radius:14px;margin:0 0 12px}
+#suggestion small{color:#87e5d4;display:block;margin-bottom:8px}
+#suggestion button{font-size:14px;line-height:1.4;text-align:left;color:#cbeae6;background:#142637;border-color:#315361;width:100%}
+#suggestion div{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+#suggestion b{font:12px monospace;background:#1b3e4a;border-radius:7px;padding:5px;color:#97efd8}
+.project .launch,.project .pause{width:100%;margin:6px 0;padding:11px 6px;font-size:14px;font-weight:650}
+.project .launch{background:#79efd1;color:#0c232a}
+.project .pause{color:#ffd9a2;border-color:#b98b52}
+.project .notice{color:#ffcc8d;padding:9px;border-left:2px solid #edbb72;background:#282932}
+.active-project{border-color:#78e7ce}
+.active-project .track .current{background:linear-gradient(90deg,#41a699,#a8ffea,#41a699);background-size:200% 100%;animation:running 1.2s linear infinite}
+@keyframes running{to{background-position:200% 0}}
+@media(prefers-reduced-motion:reduce){.active-project .track .current{animation:none}}

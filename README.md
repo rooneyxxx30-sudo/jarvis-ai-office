@@ -1,6 +1,6 @@
-# Jarvis AI Office · 0.3.0 preview
+# Jarvis AI Office · 0.4.0 preview
 
-Give nine robots a shared brief in a 3D office. Assemble a team, edit each draft and pass approved work to the next role. English and Russian. [Русская инструкция](README.ru.md)
+Give Jarvis a brief in a 3D office with nine robots. Review the suggested team and let the robots pass their drafts along until the final review. English and Russian. [Русская инструкция](README.ru.md)
 
 [Download ZIP](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/archive/refs/heads/main.zip) · [Watch the 0.1 demo](https://youtube.com/shorts/A6wCDw40UHs) · [Mobile preview](mobile.png) · [Report a bug](https://github.com/rooneyxxx30-sudo/jarvis-ai-office/issues/new)
 
@@ -12,7 +12,15 @@ Give nine robots a shared brief in a 3D office. Assemble a team, edit each draft
 2. Double-click `start.cmd` in the extracted folder. It uses a standard Program Files install of Node.js 22+ or downloads a portable Node.js 24.24.0 executable from nodejs.org to `%LOCALAPPDATA%\JarvisOffice` and verifies its SHA-256 before launch. The first download requires internet and PowerShell. No changes to PATH.
 3. Keep the terminal open. If the browser does not launch, open [Jarvis](http://127.0.0.1:8787) on the same computer. Choose EN. Close the terminal to stop.
 
-## Team projects in 0.3.0
+## Jarvis · automatic handoffs in 0.4.0
+
+1. Click **Jarvis** and type or dictate a brief. Try “Prepare a 30-second video about local AI.” Keyword rules suggest two or three roles locally. Video projects use Analyst → Video editor → Social media. Use **Team** instead to choose roles yourself or review every step.
+2. Click **Create plan**. This makes no model request. Choose a configured provider or an installed Ollama model. Without a model you can fill in each stage manually.
+3. Check the roles, model and number of remaining requests on the project card. **Run team** sends one request per remaining step to the selected model. Each request includes the brief, role instruction, language and most recent output, which may be an unreviewed draft. Cloud calls may incur charges.
+4. Keep the tab open. **Pause after stage** lets the current request finish. Completed handoffs are stored in this browser and marked **Auto**. If a request fails, review progress, select a model and resume. No automatic retries. A provider may still charge for an interrupted request.
+5. Edit the last draft and select **Approve and finish**. This saves the result locally. **Download report** includes the intermediate drafts. No posts, trades or external commands are executed.
+
+## Team projects · manual review
 
 1. Choose **Team**. Pick **Short video**, **Product feature** or **Launch**. Build a sequence of two to five roles by changing the menus, removing steps or adding another stage.
 2. Enter one brief, e.g. “Introduce local AI in a 30-second short for first-time users.” Click **Create project**. The short video template starts with an analyst, passes the research to the video editor and ends with social copy.
@@ -48,7 +56,7 @@ Copy .env.example to .env. Fill one KEY and MODEL pair with your own API key and
 node --env-file=.env server.mjs
 ```
 
-Choose a provider and click Run on a task. Each call sends the brief, role instruction and language to the selected provider. Team calls also include the most recent approved result. Check it before switching from a local to a cloud model. A new run replaces the previous draft on success. OpenAI and DeepSeek use chat completions, Qwen uses the international DashScope endpoint, Claude uses Messages. Pick compatible models. Provider fees may apply. The included tests use mocked replies for local and cloud models. Account access, regional availability and model support require live verification.
+Choose a provider and click Run on a task. Each call sends the brief, role instruction and language to the selected provider. Team calls include the most recent approved result. Jarvis mode passes intermediate drafts without approval. Check it before switching from a local to a cloud model. A new run replaces the previous draft on success. OpenAI and DeepSeek use chat completions, Qwen uses the international DashScope endpoint, Claude uses Messages. Pick compatible models. Provider fees may apply. The included tests use mocked replies for local and cloud models. Account access, regional availability and model support require live verification.
 
 ## Boundaries
 

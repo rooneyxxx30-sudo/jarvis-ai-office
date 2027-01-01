@@ -1,11 +1,12 @@
 <!doctype html><html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jarvis • Open Office</title><link rel="stylesheet" href="/style.css">
-<header><b>◈ &nbsp; JARVIS <small> / OFFICE 0.3.0</small></b><button id="lang"></button></header>
+<header><b>◈ &nbsp; JARVIS <small> / OFFICE 0.4.0</small></b><button id="lang"></button></header>
 <main><section><div id="office"><img hidden alt=""><div id="progress" hidden></div><details id="inspect" hidden><summary id="inspectTitle"></summary><div id="details"></div></details></div>
 <footer><span id="sceneStatus">3D…</span><div id="cameraControls" hidden><button id="resetCamera" aria-label="Home">Home</button><button id="zoomIn">＋</button><button id="zoomOut">−</button><button id="focusCamera" aria-label="Focus">◎</button><button id="toggleAnimation"></button></div></footer></section>
 <aside><small id="badge"></small><h1 id="title"></h1>
-<div id="modes"><button id="solo" aria-pressed="true"></button><button id="team" aria-pressed="false"></button></div>
+<div id="modes"><button id="solo" aria-pressed="true"></button><button id="team" aria-pressed="false"></button><button id="auto" aria-pressed="false">Jarvis</button></div>
 <form><div id="builder" hidden><select id="preset"></select><div id="steps"></div><button id="more" type="button"></button></div><select id="role" aria-label="Agent"></select><textarea required maxlength="4000" rows="4" id="task"></textarea>
+<div id="suggestion" hidden></div>
 <div class="row" id="timing" hidden><label for="duration" id="seconds"></label><input type="number" id="duration" min="5" max="180" value="30"><button id="srt" type="button">SRT ↓</button></div>
 <div class="row"><button type="button" id="voice">◉</button><button class="primary" id="add"></button></div></form>
 <p id="example"></p><div class="row"><select id="provider" aria-label="AI provider"></select><button id="refresh">↻</button></div><p id="hint"></p><p role="status" id="status"></p>

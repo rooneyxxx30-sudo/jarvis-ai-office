@@ -112,3 +112,88 @@ test('Team size, role and handoff length limits',()=>{
  approve(item)
  assert.ok(stagePrompt(item,'ru').length<=16500)
 })
+
+import {autoPrompt,execute,suggest} from './public/autopilot.js'
+
+test('Jarvis plans in both languages without external calls',()=>{
+ for(const [brief,expected] of [
+  ['Сделай ролик для Instagram',[0,8,7]],['Fix a Python bug',[4,2,0]],
+  ['Подготовь макет',[6,3,0]],['Marketing plan',[6,3,7]],
+  ['Сравни два подхода',[0,5]],['Paper trading example',[0,1,5]],
+  ['Help me plan',[4,0,5]]
+ ])assert.deepEqual(suggest(brief),expected)
+})
+const project=()=>({...teamTask('Видео',[0,8,7]),auto:true})
+const options={provider:'Local test',lang:'ru',paused:()=>false,checkpoint:()=>true}
+test('Autopilot passes drafts, pins provider, stops for final review',async()=>{
+ const item=project(),calls=[]
+ const result=await execute(item,{...options,request:async data=>{
+  calls.push(data)
+  return 'draft '+calls.length
+ }})
+ assert.equal(result,'review')
+ assert.deepEqual(calls.map(c=>c.role),[0,8,7])
+ assert.ok(calls.every(c=>c.provider===options.provider))
+ assert.match(calls[1].task,/draft 1/)
+ assert.match(calls[2].task,/draft 2/)
+ assert.doesNotMatch(calls[2].task,/draft 1/)
+ assert.equal(item.done,false)
+ assert.equal(item.answer,'draft 3')
+ assert.equal(item.history.length,2)
+ assert.ok(item.history.every(h=>h.automatic))
+ assert.throws(()=>approve(item,true))
+ await assert.rejects(execute(item,options))
+ approve(item)
+ assert.equal(item.done,true)
+ assert.equal(item.history[2].automatic,false)
+})
+test('Pause, failed step and explicit resume do not repeat completed calls',async()=>{
+ const item=project(),calls=[]
+ const request=async ({role})=>{calls.push(role);return 'ok'}
+ const outcome=await execute(item,{...options,request,paused:()=>calls.length>0})
+ assert.equal(outcome,'paused')
+ const restored=JSON.parse(JSON.stringify(item))
+ await assert.rejects(execute(restored,{...options,request:async()=>{throw Error('offline')}}))
+ assert.equal(restored.role,8)
+ await execute(restored,{...options,request})
+ assert.deepEqual(calls,[0,8,7])
+})
+test('No automatic retries or silent truncation on limits',async()=>{
+ const item=project()
+ let calls=0
+ const request=async()=>{calls++;return 'x'.repeat(12001)}
+ assert.equal(await execute(item,{...options,request}),'long')
+ assert.equal(item.answer.length,12001)
+ assert.equal(calls,1)
+ const full=project()
+ assert.equal(await execute(full,{...options,request:async()=>'brief',checkpoint:()=>false}),'storage')
+ assert.equal(full.history.length,1)
+ assert.ok(autoPrompt({...full,task:'a'.repeat(4000),history:[{answer:'x'.repeat(12000),automatic:true}]},'en').length<=17000)
+ await assert.rejects(execute({...project(),plan:[0,1,2,3,4,5]},{...options,request}))
+ assert.equal(calls,1)
+})
+
+test('End-to-end handoff through the HTTP server with a simulated model',async t=>{
+ const prompts=[]
+ const mock=async(url,options)=>{
+   assert.equal(url,'https://api.openai.com/v1/chat/completions')
+   prompts.push(JSON.parse(options.body).messages[0].content)
+   return Response.json({choices:[{message:{content:'output-'+prompts.length}}]})
+ }
+ const server=office({OPENAI_KEY:'test-only',OPENAI_MODEL:'mock'},mock,18989)
+ await new Promise(resolve=>server.listen(18989,'127.0.0.1',resolve))
+ t.after(()=>server.close())
+ const origin='http://127.0.0.1:18989'
+ const request=async body=>{
+   const response=await fetch(origin+'/run',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)})
+   assert.equal(response.status,200)
+   return (await response.json()).answer
+ }
+ const item=project()
+ assert.equal(await execute(item,{...options,request,provider:'OpenAI'}),'review')
+ assert.match(prompts[0],/Analyst/)
+ assert.match(prompts[1],/Video editor[\s\S]*output-1/)
+ assert.match(prompts[2],/Social media editor[\s\S]*output-2/)
+ assert.equal(item.answer,'output-3')
+ assert.equal(item.done,false)
+})

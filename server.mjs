@@ -40,7 +40,7 @@ export function office(env=process.env, request=fetch, port=8787){
       for await(const part of req){raw+=part;if(raw.length>104000)return reply(413,{})}
       const {provider:p,task,role,lang}=JSON.parse(raw)
       const local=typeof p==='string' && p.startsWith('Ollama · ')
-      if((!local&&!enabled.includes(p))||!Number.isInteger(role)||!roles[role]||typeof task!=='string'||!task.trim()||task.length>16500)return reply(400,{})
+      if((!local&&!enabled.includes(p))||!Number.isInteger(role)||!roles[role]||typeof task!=='string'||!task.trim()||task.length>17000)return reply(400,{})
       const content='You are a '+roles[role]+'. Produce a text draft only. You cannot take external actions. Reply in '+(lang==='ru'?'Russian':'English')+'. Task: '+task
       if(local){
         const answer=await localReply(request,p,content)
@@ -65,7 +65,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
     process.exitCode=1
   }).listen(8787,'127.0.0.1',()=>{
     const url='http://127.0.0.1:8787'
-    console.log('Jarvis 0.3.0 • '+url)
+    console.log('Jarvis 0.4.0 • '+url)
     if(process.platform==='win32'&&process.argv.includes('--open')){
       spawn('explorer.exe',[url],{stdio:'ignore'}).on('error',()=>console.log('Open '+url)).unref()
     }

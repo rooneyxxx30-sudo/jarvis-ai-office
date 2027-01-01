@@ -1,4 +1,4 @@
-// A team uses one board entry. Only explicit approval advances its active role.
+// A team uses one board entry. Auto handoffs are recorded separately from approvals.
 export const templates=[
  {names:['Видеоролик','Short video'],roles:[0,8,7]},
  {names:['Новая функция','Product feature'],roles:[4,2,0]},
@@ -25,12 +25,13 @@ export function stagePrompt(item,lang){
  const prev=item.history.at(-1)
  const ru=lang==='ru'
  const original=(ru?'Общее задание':'Project brief')+'\n'+item.task
- const prior=prev?(ru?'Утверждённый материал':'Approved material')+'\n'+prev.answer:''
+ const prior=prev?(prev.automatic?(ru?'Черновик предыдущего этапа':'Previous draft'):(ru?'Утверждённый материал':'Approved material'))+'\n'+prev.answer:''
  return [original,prior,(ru?'Твой этап':'Your stage')+'\n'+duty(item.role,lang)].filter(Boolean).join('\n\n')
 }
-export function approve(item){
+export function approve(item,automatic=false){
+ if(automatic&&item.history.length+1>=item.plan.length)throw Error('Final review required')
  if(item.done||!item.answer.trim()||item.answer.length>12000)throw Error('Invalid stage')
- item.history.push({role:item.role,answer:item.answer.trim(),provider:item.provider||'',edited:!!item.edited})
+ item.history.push({automatic,role:item.role,answer:item.answer.trim(),provider:item.provider||'',edited:!!item.edited})
  item.done=item.history.length===item.plan.length
  if(!item.done){
   item.role=item.plan[item.history.length]
@@ -41,13 +42,14 @@ export function approve(item){
 }
 export function report(item,roles,lang){
  const ru=lang==='ru'
- return ['# Jarvis AI Office · 0.3.0',item.task,...item.history.map((h,i)=>
+ return ['# Jarvis AI Office · 0.4.0',item.task,...item.history.map((h,i)=>
   '## '+(i+1)+'. '+roles[h.role]+' · '+(h.provider|| (ru?'Вручную':'Manual'))+
-  (h.edited&&h.provider?(ru?' + правки':' + edits'):'')+'\n\n'+h.answer)].join('\n\n')+'\n'
+  (h.automatic?(ru?' · автопередача':' · auto handoff'):'')+(h.edited&&h.provider?(ru?' + правки':' + edits'):'')+'\n\n'+h.answer)].join('\n\n')+'\n'
 }
 
 export function reopen(item){
  if(!item.history.length)throw Error('No approved stage')
  const prior=item.history.pop()
  Object.assign(item,prior,{done:false})
+ delete item.automatic
 }
