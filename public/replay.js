@@ -39,17 +39,17 @@ export function exitAt(pos,bar,prev){
  if(side>0?bar.low<=stop:bar.high>=stop)return [stop,'SL']
  if(side>0?bar.high>=target:bar.low<=target)return [target,'TP']
 }
-export function replay(bars){
+export function replay(bars,prior=null,first=60){
  const series=indicators(bars),trades=[]
  const fee=.0005,slip=.0002,start=10000
- let balance=start,peak=start,drawdown=0,day,baseline,entries,blocked,position,next=60
- for(let i=60;i<series.length;i++){
+ let {balance=start,peak=start,drawdown=0,day,baseline,entries,blocked,position=null,next=0}=prior||{}
+ for(let i=first;i<series.length;i++){
   const bar=series[i],prev=series[i-1]
   const equity=price=>position?balance+position.side*position.qty*(price-position.entry):balance
   const date=Math.floor(bar.time/86400)
   if(day!==date){day=date;baseline=equity(prev.close);entries=0;blocked=false}
   if(equity(bar.open)<=baseline*.98)blocked=true
-  if(!position&&!blocked&&entries<10&&i>=next){
+  if(!position&&!blocked&&entries<10&&bar.time>=next){
    const side=direction(prev,series[i-2])
    if(side){
     const entry=bar.open*(1+side*slip)
@@ -71,7 +71,7 @@ export function replay(bars){
     balance+=pnl+qty*entry*fee
     trades.push({...position,exit,reason:event[1],to:bar.time,pnl})
     position=null
-    next=i+4
+    next=bar.time+3600
    }
   }
   const mark=equity(bar.close)
@@ -81,5 +81,5 @@ export function replay(bars){
  }
  const last=series.at(-1)
  const equity=balance+(position?position.qty*position.side*(last.close-position.entry):0)
- return {series,trades,equity,drawdown,position,last}
+ return {series,trades,equity,drawdown,position,last,state:{balance,peak,drawdown,day,baseline,entries,blocked,position,next}}
 }

@@ -245,3 +245,35 @@ test('Paper exit handles gaps, stop priority and short targets',()=>{
  assert.deepEqual(exitAt(sell,{...both,high:101},{}),[97,'TP'])
  assert.deepEqual(exitAt(buy,{...both,open:94},{}),[94,'SL'])
 })
+
+import {advance,cycle} from './paper.mjs'
+import * as disk from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+const paperBars=Array.from({length:200},(_,i)=>[900*(100+i),100,101,99,100])
+const snap=bars=>({source:'Kraken',symbol:'BTC',bars})
+test('Worker starts flat and closes a restored position once',()=>{
+ const init=advance(snap(paperBars.slice(0,100)),null,180000)
+ assert.equal(init.closed,0)
+ init.state.position={side:1,qty:1,entry:100,stop:95,target:100.5,from:init.last}
+ const restored=JSON.parse(JSON.stringify(init))
+ const part=advance(snap(paperBars.slice(0,101)),restored,180900)
+ assert.equal(part.closed,1)
+ assert.equal(part.trades[0].reason,'TP')
+ assert.equal(advance(snap(paperBars.slice(0,101)),part,180905),part)
+ assert.deepEqual(advance(snap(paperBars),part,270000),advance(snap(paperBars),init,270000))
+ assert.throws(()=>advance(snap(paperBars),part,275000),/stale/)
+ assert.throws(()=>advance(snap(paperBars.slice(110)),part,270000),/gap/)
+ assert.throws(()=>advance({...snap(paperBars),source:'Coinbase'},part,270000),/changed/)
+})
+test('Worker preserves disk state after bad data or corrupt file',async t=>{
+ const dir=await disk.mkdtemp(tmpdir()+'/jarvis-')
+ t.after(()=>disk.rm(dir,{recursive:true,force:true}))
+ const run=now=>cycle(dir,async()=>snap(paperBars),now,['BTC'])
+ assert.equal((await run(270000)).pairs.BTC.equityUSD,10000)
+ const file=dir+'/BTC.json',before=await disk.readFile(file,'utf8')
+ assert.match((await run(276000)).pairs.BTC.error,/stale/)
+ assert.equal(await disk.readFile(file,'utf8'),before)
+ await disk.writeFile(file,'null')
+ assert.match((await run(270000)).pairs.BTC.error,/Invalid/)
+ assert.equal(await disk.readFile(file,'utf8'),'null')
+})

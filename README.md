@@ -77,3 +77,19 @@ Choose a provider and click Run on a task. Each call sends the brief, role instr
 ## Development
 
 The UI lives in public/app.js and public/office3d.js. The server allowlists static paths and provider endpoints. Run node --test test.mjs before proposing changes. Include steps, browser version and expected behavior with any bug report. Remove personal data from screenshots.
+
+### Optional Linux paper trader
+
+On a fresh x86-64 systemd host with curl, xz, tar and flock, review and run
+`sudo bash deploy/install.sh` once. It verifies a pinned Node download and runs
+an isolated service with no inbound port or exchange credentials. The worker
+operates independently of the browser. Each pair starts flat at $10,000 virtual
+equity. The first snapshot sets a checkpoint without booking historical trades.
+Each poll (about once a minute) processes only new completed 15-minute bars.
+The original market feed must remain available. On a gap or stale feed,
+inspect errors before continuing. Never discard the checkpoint to hide a gap.
+
+Check `systemctl status jarvis-paper` and `sudo cat /var/lib/jarvis-paper/status.json`.
+Each pair file in that directory retains up to 5,000 recent trades and open state.
+Stop with `sudo systemctl disable --now jarvis-paper`. To test locally use
+`node paper.mjs --once` then `node paper.mjs --status` with Node 24.
